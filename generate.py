@@ -228,78 +228,80 @@ PINS = [
 
 
 # ---------------------------------------------------------------- helpers
-def wrap(text, fnt, max_w):
-    """Greedy word wrap; returns a list of lines that fit max_w."""
-    words = text.split()
-    lines, cur = [], ""
-    for word in words:
-        trial = (cur + " " + word).strip()
-        if fnt.getlength(trial) <= max_w:
-            cur = trial
+def wrap(text, face, max_w):
+    """Pack words into lines no wider than max_w, breaking between words."""
+    out = []
+    line = ""
+    for word in text.split():
+        nxt = word if not line else line + " " + word
+        if face.getlength(nxt) <= max_w:
+            line = nxt
         else:
-            if cur:
-                lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
-    return lines
+            if line:
+                out.append(line)
+            line = word
+    if line:
+        out.append(line)
+    return out
 
 
-def text_block(d, x, y, lines, fnt, fill, leading=None):
-    """Draw lines of text; returns the y just below the block."""
-    lh = leading if leading is not None else int(fnt.size * 1.25)
-    for line in lines:
-        d.text((x, y), line, font=fnt, fill=fill)
-        y += lh
-    return y
+def text_block(d, x, y, lines, face, fill, leading=None):
+    """Render each line beneath the last; return the y below the block."""
+    step = int(face.size * 1.25) if leading is None else leading
+    top = y
+    for row in lines:
+        d.text((x, top), row, font=face, fill=fill)
+        top += step
+    return top
 
 
-def fit_text(d, x, y, text, fnt, max_w, fill):
-    """Draw text, shrinking the font until it fits max_w (min 8 pt)."""
-    size = fnt.size
-    while size > 8 and fnt.getlength(text) > max_w:
-        size -= 1
-        fnt = font("DejaVuSans.ttf", size)
-    d.text((x, y), text, font=fnt, fill=fill)
+def fit_text(d, x, y, text, face, max_w, fill):
+    """Draw text, stepping the size down until it fits (never below 8)."""
+    size = face.size
+    cur = face
+    while size > 8 and cur.getlength(text) > max_w:
+        size = size - 1
+        cur = font("DejaVuSans.ttf", size)
+    d.text((x, y), text, font=cur, fill=fill)
     return size
 
 
-def hline(d, x0, x1, y, fill=INK, width=1):
-    d.line([(x0, y), (x1, y)], fill=fill, width=width)
+def hline(d, left, right, yy, fill=INK, width=1):
+    d.line([(left, yy), (right, yy)], fill=fill, width=width)
 
 
-def vline(d, x, y0, y1, fill=INK, width=1):
-    d.line([(x, y0), (x, y1)], fill=fill, width=width)
+def vline(d, xx, top, bottom, fill=INK, width=1):
+    d.line([(xx, top), (xx, bottom)], fill=fill, width=width)
 
 
-def star(d, cx, cy, r, fill):
-    """Five-point star centred on (cx, cy)."""
-    pts = []
-    for i in range(10):
-        ang = -math.pi / 2 + i * math.pi / 5
-        rr = r if i % 2 == 0 else r * 0.45
-        pts.append((cx + rr * math.cos(ang), cy + rr * math.sin(ang)))
-    d.polygon(pts, fill=fill)
+def star(d, ox, oy, r, fill):
+    """Five-pointed star with its centre at (ox, oy)."""
+    corners = []
+    for k in range(10):
+        theta = -math.pi / 2 + k * math.pi / 5
+        rad = r if k % 2 == 0 else r * 0.45
+        corners.append((ox + rad * math.cos(theta), oy + rad * math.sin(theta)))
+    d.polygon(corners, fill=fill)
 
 
 def tag(d, x, y, text, fill):
-    """Small filled source tag; returns its right edge."""
-    fnt = F_SANS_B(9)
-    tw = fnt.getlength(text)
-    d.rectangle([x, y, x + tw + 10, y + 14], fill=fill)
-    d.text((x + 5, y + 2), text, font=fnt, fill=WHITE)
-    return x + tw + 10
+    """Solid little source label; returns the x just past it."""
+    face = F_SANS_B(9)
+    wide = face.getlength(text)
+    d.rectangle([x, y, x + wide + 10, y + 14], fill=fill)
+    d.text((x + 5, y + 2), text, font=face, fill=WHITE)
+    return x + wide + 10
 
 
 def region_chip(d, x, y, region, num):
-    """Numbered region chip; returns its right edge."""
+    """Rounded chip with the region number and name; returns the x past it."""
     col = REGION_COLORS[region]
-    fnt = F_SANS_B(10)
+    face = F_SANS_B(10)
     label = "%d %s" % (num, region.upper())
-    tw = fnt.getlength(label)
-    d.rounded_rectangle([x, y, x + tw + 14, y + 17], radius=8, fill=col)
-    d.text((x + 7, y + 3), label, font=fnt, fill=WHITE)
-    return x + tw + 14
+    wide = face.getlength(label)
+    d.rounded_rectangle([x, y, x + wide + 14, y + 17], radius=8, fill=col)
+    d.text((x + 7, y + 3), label, font=face, fill=WHITE)
+    return x + wide + 14
 
 
 # ---------------------------------------------------------------- scenes
