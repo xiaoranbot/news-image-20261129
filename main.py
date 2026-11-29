@@ -1,45 +1,27 @@
-"""Run the news-image-20261129 entry.
-
-The front page for Sunday 29 November 2026 is rendered ahead of time by
-generate.py (Pillow + DejaVu, deterministic) and stored as entry.png.
-This program only places that file where the harness collects it:
-$MAKEFUN_OUTPUT_DIR/entry.png, or /output/entry.png when the variable
-is unset. Standard library only, no network, same bytes every run.
-"""
+#!/usr/bin/env python3
+"""Entry point: copy the artwork into the make.fun output directory."""
 
 import os
 import shutil
 import sys
-from pathlib import Path
+
+ENTRY_FILENAME = "entry.png"
 
 
-def entry_image():
-    """The rendered front page shipped in this repository."""
-    return Path(__file__).resolve().parent / "entry.png"
+def main() -> int:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    source = os.path.join(script_dir, ENTRY_FILENAME)
 
-
-def output_dir():
-    """The harness output directory, created if it is missing."""
-    raw = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    path = Path(raw)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def main():
-    src = entry_image()
-    if not src.is_file():
-        print("missing entry image:", src, file=sys.stderr)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not output_dir:
+        print("MAKEFUN_OUTPUT_DIR is not set", file=sys.stderr)
         return 1
-    dst = output_dir() / "entry.png"
-    shutil.copyfile(src, dst)
-    dst.chmod(0o644)
-    if dst.stat().st_size != src.stat().st_size:
-        print("copy size mismatch:", dst, file=sys.stderr)
-        return 1
-    print("wrote", dst, dst.stat().st_size, "bytes")
+
+    os.makedirs(output_dir, exist_ok=True)
+    destination = os.path.join(output_dir, ENTRY_FILENAME)
+    shutil.copyfile(source, destination)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
